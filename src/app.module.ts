@@ -7,6 +7,7 @@ import { AppService } from './app.service';
 import { UsersModule } from './users/users.module';
 import { AuthModule } from './auth/auth.module';
 import { HotelsModule } from './hotels/hotels.module';
+import { ReservationsApiModule } from './reservations/reservations-api.module';
 
 @Module({
   imports: [
@@ -17,10 +18,11 @@ import { HotelsModule } from './hotels/hotels.module';
       }),
       inject: [ConfigService],
     }),
-    // TODO: ReservationsModule, SupportModule
+    // TODO: SupportModule
     UsersModule,
     AuthModule,
     HotelsModule,
+    ReservationsApiModule,
   ],
   controllers: [AppController],
   providers: [AppService],

@@ -21,7 +21,8 @@
     "dev:users": "node check-users.js",
     "dev:auth": "node check-auth.js",
     "dev:users-api": "node check-auth-roles.js",
-    "dev:hotels": "node check-hotels.js"
+    "dev:hotels": "node check-hotels.js",
+    "dev:reservations": "node check-reservations.js"
   },
   "dependencies": {
     "@nestjs/common": "^11.0.1",
