@@ -20,7 +20,8 @@
     "test:e2e": "jest --config ./test/jest-e2e.json",
     "dev:users": "node check-users.js",
     "dev:auth": "node check-auth.js",
-    "dev:users-api": "node check-auth-roles.js"
+    "dev:users-api": "node check-auth-roles.js",
+    "dev:hotels": "node check-hotels.js"
   },
   "dependencies": {
     "@nestjs/common": "^11.0.1",
@@ -34,6 +35,7 @@
     "class-validator": "^0.15.1",
     "express-session": "^1.19.0",
     "mongoose": "^9.13.2",
+    "multer": "^2.5.0",
     "passport": "^0.7.0",
     "passport-local": "^1.0.0",
     "reflect-metadata": "^0.2.2",
@@ -48,6 +50,7 @@
     "@types/express": "^5.0.0",
     "@types/express-session": "^1.19.0",
     "@types/jest": "^30.0.0",
+    "@types/multer": "^2.3.0",
     "@types/node": "^24.0.0",
     "@types/passport": "^1.0.17",
     "@types/passport-local": "^1.0.38",
