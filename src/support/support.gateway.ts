@@ -24,8 +24,9 @@ import { UsersService } from '../users/users.service';
 /**
  * WebSocket-гейтвей чата техподдержки.
  * Сообщения отправляются через HTTP API; сервер по подписке из EventEmitter
- * рассылает их по комнатам: клиент эмитит `join-support-room` с id обращения
- * и получает `support-message` в формате сообщения из ТЗ 2.5.7.
+ * рассылает их по комнатам. Клиент по ТЗ 2.5.7 вызывает команду
+ * `subscribeToChat` с payload chatId и получает `support-message`
+ * в формате сообщения из ТЗ 2.5.7.
  *
  * Вход в комнату разрешён только владельцу обращения и сотрудникам
  * (manager/admin): сессия подхватывается из handshake-куки той же
@@ -80,32 +81,32 @@ export class SupportGateway implements OnModuleInit, OnModuleDestroy {
     this.unsubscribe?.();
   }
 
-  // Вход в комнату обращения — только владелец или сотрудник
-  @SubscribeMessage('join-support-room')
-  async onJoinRoom(
+  // Подписка на сообщения чата — команда из ТЗ 2.5.7
+  @SubscribeMessage('subscribeToChat')
+  async onSubscribeToChat(
     @ConnectedSocket() socket: Socket,
-    @MessageBody() supportRequestId: string,
+    @MessageBody() chatId: string,
   ) {
     const user = (socket.request as { user?: { _id: unknown; role?: string } }).user;
     if (!user) {
       socket.emit('support-error', 'Требуется аутентификация');
-      socket.disconnect(true);
+      socket.disconnect(true); // анонимный сокет не нужен вообще
       return;
     }
     try {
-      const request = await this.requestsService.findById(String(supportRequestId));
+      const request = await this.requestsService.findById(String(chatId));
       if (!request) throw new Error('not found');
       const isEmployee = user.role === 'manager' || user.role === 'admin';
       const isOwner = String(request.user) === String(user._id);
       if (!isEmployee && !isOwner) {
+        // Не дисконнектим: у клиента могли быть валидные подписки на другие чаты
         socket.emit('support-error', 'Доступ к обращению запрещён');
-        socket.disconnect(true);
         return;
       }
       socket.join(`support-${String(request._id)}`);
     } catch {
+      // Неверный chatId не рвёт соединение — клиент может поправиться
       socket.emit('support-error', 'Обращение не найдено');
-      socket.disconnect(true);
     }
   }
 

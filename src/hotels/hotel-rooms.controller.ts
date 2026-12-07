@@ -19,6 +19,7 @@ import { mkdirSync } from 'fs';
 import { randomUUID } from 'crypto';
 import { Express } from 'express';
 import { Hotel } from './schemas/hotel.schema';
+import { nonNegInt } from '../common/non-negative-int';
 import { HotelRoomService } from './hotel-room.service';
 import { HotelService } from './hotel.service';
 import { toRoomResponse } from './hotels.response';
@@ -53,8 +54,8 @@ export class HotelRoomsController {
   ) {
     // Публично показываем только включённые номера
     const rooms = await this.roomService.search({
-      limit: Number(query.limit) || 10,
-      offset: Number(query.offset) || 0,
+      limit: nonNegInt(query.limit, 10),
+      offset: nonNegInt(query.offset, 0),
       ...(query.hotel ? { hotel: query.hotel } : {}),
       isEnabled: true,
     });

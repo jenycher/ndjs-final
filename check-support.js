@@ -15,7 +15,8 @@ async function call(method, path, body) {
   if (sc) jar.cookie = sc.split(';')[0];
   return { status: res.status, json: await res.json().catch(() => null) };
 }
-const ok = (name, cond) => console.log(`${cond ? '✅' : '❌'} ${name}`);
+let failures = 0;
+const ok = (name, cond) => { if (!cond) failures++; console.log(`${cond ? '✅' : '❌'} ${name}`); };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 (async () => {
@@ -51,7 +52,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   let wsMessage = null;
   socket.on('support-message', (msg) => { wsMessage = msg; });
   socket.on('support-error', (err) => console.log('   WS error:', err));
-  socket.emit('join-support-room', created.json.id);
+  socket.emit('subscribeToChat', created.json.id);
   await sleep(600);
 
   jar.cookie = '';
@@ -74,7 +75,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const anon = io(BASE);
   let anonError = null;
   anon.on('support-error', (e) => { anonError = e; });
-  anon.emit('join-support-room', created.json.id);
+  anon.emit('subscribeToChat', created.json.id);
   await sleep(500);
   ok(`аноним WS join → отвергнут`, anonError !== null);
   anon.disconnect();
@@ -126,4 +127,5 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const closedList = await call('GET', '/api/client/support-requests?isActive=false');
   ok(`фильтр isActive=false видит закрытое обращение`,
     closedList.status === 200 && Array.isArray(closedList.json) && closedList.json.some((x) => x.id === created.json.id && x.isActive === false));
+  if (failures > 0) process.exit(1);
 })().catch((e) => { console.error('❌', e); process.exit(1); });

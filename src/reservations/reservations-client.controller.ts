@@ -54,11 +54,18 @@ export class ClientReservationsController {
     if (!room.isEnabled) {
       throw new BadRequestException('Номер отключён');
     }
+    const dateStart = parseDate(body.startDate, 'startDate');
+    // Бронь в прошлом не имеет бизнес-смысла
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    if (dateStart < today) {
+      throw new BadRequestException('Дата заезда не может быть в прошлом');
+    }
     const reservation = await this.reservationsService.addReservation({
       userId: (req.user as { _id: string })._id,
       hotelId: String(room.hotel),
       roomId: body.hotelRoom,
-      dateStart: parseDate(body.startDate, 'startDate'),
+      dateStart,
       dateEnd: parseDate(body.endDate, 'endDate'),
     });
     return this.responseService.toResponse(reservation);

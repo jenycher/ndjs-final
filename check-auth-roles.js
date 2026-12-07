@@ -19,7 +19,8 @@ async function call(method, path, body) {
   if (sc) jar.cookie = sc.split(';')[0];
   return { status: res.status, json: await res.json().catch(() => null) };
 }
-const ok = (name, cond) => console.log(`${cond ? '✅' : '❌'} ${name}`);
+let failures = 0;
+const ok = (name, cond) => { if (!cond) failures++; console.log(`${cond ? '✅' : '❌'} ${name}`); };
 
 (async () => {
   const app = await NestFactory.createApplicationContext(AppModule, { logger: ['error', 'warn'] });
@@ -56,4 +57,5 @@ const ok = (name, cond) => console.log(`${cond ? '✅' : '❌'} ${name}`);
   ok(`manager на /api/admin/users → 403 [${r.status}]`, r.status === 403);
   r = await call('GET', '/api/manager/users?limit=3&offset=0&email=example');
   ok(`manager на /api/manager/users → 200 [${r.status}]`, r.status === 200 && Array.isArray(r.json));
+  if (failures > 0) process.exit(1);
 })().catch((e) => { console.error('❌', e); process.exit(1); });

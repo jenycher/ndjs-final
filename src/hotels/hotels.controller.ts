@@ -3,6 +3,7 @@ import { HotelService } from './hotel.service';
 import { toHotelResponse } from './hotels.response';
 import { AuthenticatedGuard, Roles, RolesGuard } from '../auth/guards';
 import { IsOptional, IsString, MinLength } from 'class-validator';
+import { nonNegInt } from '../common/non-negative-int';
 
 export class CreateHotelDto {
   @IsString()
@@ -43,8 +44,8 @@ export class HotelsController {
     @Query() query: { limit?: string; offset?: string; title?: string },
   ) {
     const hotels = await this.hotelService.search({
-      limit: Number(query.limit) || 10,
-      offset: Number(query.offset) || 0,
+      limit: nonNegInt(query.limit, 10),
+      offset: nonNegInt(query.offset, 0),
       title: query.title ?? '',
     });
     return hotels.map(toHotelResponse);

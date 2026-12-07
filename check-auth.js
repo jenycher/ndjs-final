@@ -21,7 +21,8 @@ async function call(method, path, body, useCookie = true) {
   return { status: res.status, json };
 }
 
-const ok = (name, cond) => console.log(`${cond ? '✅' : '❌'} ${name}`);
+let failures = 0;
+const ok = (name, cond) => { if (!cond) failures++; console.log(`${cond ? '✅' : '❌'} ${name}`); };
 const email = `client${Date.now() % 100000}@example.com`;
 
 (async () => {
@@ -65,4 +66,5 @@ const email = `client${Date.now() % 100000}@example.com`;
   // Создаём пользователя клиентом-без-прав → 401 на admin-создание
   const r10 = await call('POST', '/api/admin/users', { email: 'adm@example.com', password: 'x', name: 'n', role: 'admin' });
   ok(`POST /api/admin/users не-аутентифицированным → 401 [${r10.status}]`, r10.status === 401);
+  if (failures > 0) process.exit(1);
 })().catch((e) => { console.error('❌', e); process.exit(1); });

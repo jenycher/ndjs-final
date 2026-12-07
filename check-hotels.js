@@ -41,7 +41,8 @@ async function multipart(path, fields, files) {
   return { status: res.status, json: await res.json().catch(() => null) };
 }
 
-const ok = (name, cond) => console.log(`${cond ? '✅' : '❌'} ${name}`);
+let failures = 0;
+const ok = (name, cond) => { if (!cond) failures++; console.log(`${cond ? '✅' : '❌'} ${name}`); };
 
 (async () => {
   // Вход админом (сид из check-auth-roles)
@@ -129,6 +130,7 @@ const ok = (name, cond) => console.log(`${cond ? '✅' : '❌'} ${name}`);
   // Частичный PUT не стирает картинки
   ok(`после частичного PUT картинки сохранены (2)`,
     Array.isArray(updRoom2.json.images) && updRoom2.json.images.length === 2);
+  if (failures > 0) process.exit(1);
 })().catch((e) => { console.error('❌', e); process.exit(1); });
 
 // Вариант multipart для PUT с произвольным методом

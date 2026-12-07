@@ -37,7 +37,8 @@ async function multipartRoom(description, hotelId) {
   return { status: res.status, json: await res.json().catch(() => null) };
 }
 
-const ok = (name, cond) => console.log(`${cond ? '✅' : '❌'} ${name}`);
+let failures = 0;
+const ok = (name, cond) => { if (!cond) failures++; console.log(`${cond ? '✅' : '❌'} ${name}`); };
 const inDays = (n) => {
   const d = new Date();
   d.setDate(d.getDate() + n);
@@ -54,8 +55,9 @@ const inDays = (n) => {
   const room = await multipartRoom('Номер 101', hotel.json.id);
   ok(`админ создал номер → [${room.status}]`, room.status === 201);
 
-  // Клиент
+  // Клиент (регистрация доступна только не аутентифицированным — ТЗ 2.3.3)
   const email = `rc${runId}@example.com`;
+  jar.cookie = '';
   await call('POST', '/api/client/register', { email, password: 'secret123', name: 'Рома Бронь' });
   await call('POST', '/api/auth/login', { email, password: 'secret123' });
 
@@ -114,6 +116,7 @@ const inDays = (n) => {
   // ===== Менеджер =====
   // Второй клиент бронирует номер
   const email2 = `rc2${runId}@example.com`;
+  jar.cookie = '';
   const reg2 = await call('POST', '/api/client/register', { email: email2, password: 'secret123', name: 'Оля Бронь' });
   const client2Id = reg2.json.id;
   jar.cookie = '';
@@ -148,4 +151,5 @@ const inDays = (n) => {
   await call('POST', '/api/auth/login', { email, password: 'secret123' });
   const mforbid = await call('GET', `/api/manager/reservations/${client2Id}`);
   ok(`клиент на manager-роуте → 403 [${mforbid.status}]`, mforbid.status === 403);
+  if (failures > 0) process.exit(1);
 })().catch((e) => { console.error('❌', e); process.exit(1); });

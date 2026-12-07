@@ -12,6 +12,7 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import type { Request } from 'express';
+import { nonNegInt } from '../common/non-negative-int';
 import { SupportRequestsService } from './support-requests.service';
 import { SupportRequestClientService } from './support-client.service';
 import { SupportRequestEmployeeService } from './support-employee.service';
@@ -88,6 +89,13 @@ export class SupportController {
     return req.user as SessionUser;
   }
 
+  // isActive читаем строго: 'true'/'false' — фильтр, мусор или не передан — фильтра нет
+  private isActiveFilter(value?: string) {
+    return value !== undefined && ['true', 'false'].includes(value)
+      ? { isActive: value === 'true' }
+      : {};
+  }
+
   // ==== Клиент (2.5.1, 2.5.2) ====
 
   @Post('client/support-requests')
@@ -114,9 +122,9 @@ export class SupportController {
   ) {
     const requests = await this.requestsService.findSupportRequests({
       user: this.sessionUser(req)._id,
-      ...(query.isActive !== undefined ? { isActive: query.isActive === 'true' } : {}),
-      limit: Number(query.limit) || 0,
-      offset: Number(query.offset) || 0,
+      ...this.isActiveFilter(query.isActive),
+      limit: nonNegInt(query.limit, 0),
+      offset: nonNegInt(query.offset, 0),
     });
     const items = await Promise.all(
       requests.map(async (r) => ({
@@ -135,9 +143,9 @@ export class SupportController {
     @Query() query: { limit?: string; offset?: string; isActive?: string },
   ) {
     const requests = await this.requestsService.findSupportRequests({
-      isActive: query.isActive !== undefined ? query.isActive === 'true' : undefined,
-      limit: Number(query.limit) || 0,
-      offset: Number(query.offset) || 0,
+      ...this.isActiveFilter(query.isActive),
+      limit: nonNegInt(query.limit, 0),
+      offset: nonNegInt(query.offset, 0),
     });
     const items = await Promise.all(
       requests.map(async (r) => ({
@@ -208,7 +216,8 @@ export class SupportController {
     const params = {
       user: this.sessionUser(req)._id,
       supportRequest: String(request._id),
-      createdBefore: body.createdBefore ? new Date(body.createdBefore) : new Date(),
+      // Мусорная дата → 400: иначе Invalid Date «отмечает» ноль сообщений, будто успех
+      createdBefore: body.createdBefore ? this.parseDate(body.createdBefore) : new Date(),
     };
     if (isEmployee) {
       await this.employeeService.markMessagesAsRead(params);
@@ -227,6 +236,14 @@ export class SupportController {
   async close(@Param('id') id: string) {
     await this.employeeService.closeRequest(id);
     return { success: true };
+  }
+
+  private parseDate(value: string): Date {
+    const date = new Date(value);
+    if (isNaN(date.getTime())) {
+      throw new BadRequestException('Некорректная дата createdBefore');
+    }
+    return date;
   }
 
   private async loadRequest(id: string) {

@@ -2,14 +2,18 @@ import {
   BadRequestException,
   Body,
   Controller,
+  ForbiddenException,
   Get,
   Post,
   Query,
+  Req,
   UseGuards,
 } from '@nestjs/common';
+import type { Request } from 'express';
 import { UsersService } from './users.service';
 import { ROLES, Role, SearchUserParams } from './schemas/user.schema';
 import { toUserResponse } from './users.response';
+import { nonNegInt } from '../common/non-negative-int';
 import { RolesGuard } from '../auth/guards';
 import { Roles } from '../auth/guards';
 import { RegisterDto } from './dto/register.dto';
@@ -19,10 +23,13 @@ import * as bcrypt from 'bcryptjs';
 export class UsersController {
   constructor(private readonly usersService: UsersService) {}
 
-  // Регистрация клиента (ТЗ 2.3.3), доступна без аутентификации
+  // Регистрация клиента (ТЗ 2.3.3), доступна только не аутентифицированным
   // Поле role игнорируется: регистрация всегда создаёт роль client
   @Post('client/register')
-  async register(@Body() dto: RegisterDto) {
+  async register(@Req() req: Request, @Body() dto: RegisterDto) {
+    if (req.isAuthenticated()) {
+      throw new ForbiddenException('Чтобы зарегистрироваться, выйдите из системы');
+    }
     const existing = await this.usersService.findByEmail(dto.email);
     if (existing) {
       throw new BadRequestException('Email уже занят');
@@ -75,11 +82,6 @@ export class UsersController {
   }
 
   private list(query: { limit?: string; offset?: string; email?: string; name?: string; contactPhone?: string }) {
-    // Строка, из которой делаем неотрицательное целое; мусор → значение по умолчанию
-    const nonNegInt = (value: string | undefined, dflt: number) => {
-      const n = Number(value);
-      return Number.isFinite(n) && n >= 0 ? Math.floor(n) : dflt;
-    };
     return this.usersService
       .findAll({
         limit: nonNegInt(query.limit, 10),

@@ -11,6 +11,11 @@ async function bootstrap() {
   );
   // Раздача картинок номеров: /api/media/<имя файла> → ./files
   app.useStaticAssets('./files', { prefix: '/api/media' });
-  await app.listen(process.env.HTTP_PORT ?? 3000);
+  const host = process.env.HTTP_HOST;
+  if (host) {
+    await app.listen(Number(process.env.HTTP_PORT ?? 3000), host);
+  } else {
+    await app.listen(Number(process.env.HTTP_PORT ?? 3000));
+  }
 }
 bootstrap();

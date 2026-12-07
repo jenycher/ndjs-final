@@ -15,12 +15,17 @@ export const ROLES_KEY = 'roles';
 export const Roles = (...roles: Role[]) => SetMetadata(ROLES_KEY, roles);
 
 // Guard входа: прогоняет запрос через passport-local и кладёт пользователя в сессию.
-// super.canActivate() только выставляет request.user, сессию создаёт logIn() — вызываем его явно
+// super.canActivate() только выставляет request.user, сессию создаёт logIn() — вызываем его явно.
+// По ТЗ 2.3.1 вход доступен только не аутентифицированным
 @Injectable()
 export class LoginGuard extends AuthGuard('local') {
   async canActivate(context: ExecutionContext): Promise<boolean> {
+    const request = context.switchToHttp().getRequest<Request>();
+    if (request.isAuthenticated()) {
+      throw new ForbiddenException('Вы уже вошли в систему');
+    }
     const result = (await super.canActivate(context)) as boolean;
-    await this.logIn(context.switchToHttp().getRequest());
+    await this.logIn(request);
     return result;
   }
 }
