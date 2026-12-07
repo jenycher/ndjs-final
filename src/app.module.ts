@@ -1,6 +1,7 @@
 import { Inject, Module, MiddlewareConsumer, NestModule } from '@nestjs/common';
 import type { RequestHandler } from 'express';
 import { ConfigModule, ConfigService } from '@nestjs/config';
+import { EventEmitterModule } from '@nestjs/event-emitter';
 import { MongooseModule } from '@nestjs/mongoose';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
@@ -8,21 +9,24 @@ import { UsersModule } from './users/users.module';
 import { AuthModule } from './auth/auth.module';
 import { HotelsModule } from './hotels/hotels.module';
 import { ReservationsApiModule } from './reservations/reservations-api.module';
+import { SupportModule } from './support/support.module';
 
 @Module({
   imports: [
     ConfigModule.forRoot({ isGlobal: true }),
+    // Глобальный EventEmitter для оповещений чата техподдержки
+    EventEmitterModule.forRoot(),
     MongooseModule.forRootAsync({
       useFactory: (config: ConfigService) => ({
         uri: config.get('MONGO_URL') ?? 'mongodb://127.0.0.1:27017/ndjs-final',
       }),
       inject: [ConfigService],
     }),
-    // TODO: SupportModule
     UsersModule,
     AuthModule,
     HotelsModule,
     ReservationsApiModule,
+    SupportModule,
   ],
   controllers: [AppController],
   providers: [AppService],
