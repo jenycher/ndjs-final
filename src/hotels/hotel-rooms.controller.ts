@@ -76,7 +76,7 @@ export class HotelRoomsController {
     } catch {
       // Гостиница могла быть удалена — отдадим номер с id в поле hotel
     }
-    return toRoomResponse(room, hotel);
+    return toRoomResponse(room, hotel, { detailHotel: true });
   }
 
   // ==== API администратора (2.1.6, 2.1.7) ====
@@ -102,7 +102,7 @@ export class HotelRoomsController {
       description: body.description,
       images: this.toImageLinks(files),
     });
-    return toRoomResponse(room, hotel, true);
+    return toRoomResponse(room, hotel, { withEnabled: true, detailHotel: true });
   }
 
   @Put('admin/hotel-rooms/:id')
@@ -140,15 +140,17 @@ export class HotelRoomsController {
 
     const updated = await this.roomService.update(id, {
       description: body.description ?? room.description,
-      images,
+      // Обновляем картинки только когда прислали ссылки или файлы:
+      // иначе частичный PUT (например, isEnabled) стёр бы существующие
+      ...(oldImages.length || files?.images?.length ? { images } : {}),
       ...(body.isEnabled !== undefined ? { isEnabled: body.isEnabled === 'true' } : {}),
       ...(hotel ? { hotel: new Types.ObjectId(String(hotel._id)) } : {}),
     });
     if (hotel) {
-      return toRoomResponse(updated, hotel, true);
+      return toRoomResponse(updated, hotel, { withEnabled: true, detailHotel: true });
     }
     const currentHotel = await this.hotelService.findById(String(updated.hotel));
-    return toRoomResponse(updated, currentHotel, true);
+    return toRoomResponse(updated, currentHotel, { withEnabled: true, detailHotel: true });
   }
 
   private toImageLinks(files?: Record<string, Express.Multer.File[]>): string[] {

@@ -63,26 +63,31 @@ export class UsersController {
   @Get('admin/users')
   @Roles('admin')
   @UseGuards(RolesGuard)
-  adminList(@Query() query: Partial<SearchUserParams>) {
+  adminList(@Query() query: { limit?: string; offset?: string; email?: string; name?: string; contactPhone?: string }) {
     return this.list(query);
   }
 
   @Get('manager/users')
   @Roles('manager')
   @UseGuards(RolesGuard)
-  managerList(@Query() query: Partial<SearchUserParams>) {
+  managerList(@Query() query: { limit?: string; offset?: string; email?: string; name?: string; contactPhone?: string }) {
     return this.list(query);
   }
 
-  private list(query: Partial<SearchUserParams>) {
+  private list(query: { limit?: string; offset?: string; email?: string; name?: string; contactPhone?: string }) {
+    // Строка, из которой делаем неотрицательное целое; мусор → значение по умолчанию
+    const nonNegInt = (value: string | undefined, dflt: number) => {
+      const n = Number(value);
+      return Number.isFinite(n) && n >= 0 ? Math.floor(n) : dflt;
+    };
     return this.usersService
       .findAll({
-        limit: Number(query.limit ?? 10),
-        offset: Number(query.offset ?? 0),
+        limit: nonNegInt(query.limit, 10),
+        offset: nonNegInt(query.offset, 0),
         email: query.email ?? '',
         name: query.name ?? '',
         contactPhone: query.contactPhone ?? '',
       })
-      .then((users) => users.map((u) => toUserResponse(u, true)));
+      .then((users) => users.map((u) => toUserResponse(u)));
   }
 }

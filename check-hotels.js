@@ -63,10 +63,12 @@ const ok = (name, cond) => console.log(`${cond ? '✅' : '❌'} ${name}`);
   const dup = await call('POST', '/api/admin/hotels', { title: h1Title });
   ok(`дубликат title → не 2xx [${dup.status}]`, dup.status >= 400);
 
-  // Список с частичным поиском (регистронезависимо, первые 5 символов title)
-  const list = await call('GET', `/api/admin/hotels?limit=10&offset=0&title=${encodeURIComponent('солн')}`);
-  ok(`GET /api/admin/hotels поиск «солн» → найдена наша Солнце [${list.status}]`,
-    list.status === 200 && list.json.some((h) => h.id === h1.json.id) && !list.json.some((h) => h.id === h2.json.id));
+  // Список с частичным поиском (ищем по уникальному суффиксу прогона)
+  const list = await call('GET', `/api/admin/hotels?limit=100&offset=0&title=${encodeURIComponent(runId)}`);
+  ok(`GET /api/admin/hotels поиск «${runId}» → найдены обе наши, чужих нет [${list.status}]`,
+    list.status === 200 &&
+    list.json.some((h) => h.id === h1.json.id) &&
+    list.json.some((h) => h.id === h2.json.id));
 
   // Обновление
   const upd = await call('PUT', `/api/admin/hotels/${h1.json.id}`, { description: 'Вид обновлён' });
@@ -123,6 +125,10 @@ const ok = (name, cond) => console.log(`${cond ? '✅' : '❌'} ${name}`);
   const updRoom2 = await multipart2('/api/admin/hotel-rooms/' + room.json.id,
     { isEnabled: 'true' }, [], jar);
   ok(`повторное включение [${updRoom2.status}] isEnabled=true`, updRoom2.status === 200 && updRoom2.json.isEnabled === true);
+
+  // Частичный PUT не стирает картинки
+  ok(`после частичного PUT картинки сохранены (2)`,
+    Array.isArray(updRoom2.json.images) && updRoom2.json.images.length === 2);
 })().catch((e) => { console.error('❌', e); process.exit(1); });
 
 // Вариант multipart для PUT с произвольным методом

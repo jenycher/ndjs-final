@@ -1,6 +1,6 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
-import { Model } from 'mongoose';
+import { isValidObjectId, Model } from 'mongoose';
 import { User, SearchUserParams, UserDocument } from './schemas/user.schema';
 
 // Поиск по частичному совпадению: экранируем служебные символы regex
@@ -21,6 +21,10 @@ export class UsersService {
   }
 
   async findById(id: string): Promise<User> {
+    // Некорректный ID — это ошибка клиента, а не сервера
+    if (!isValidObjectId(id)) {
+      throw new BadRequestException('Некорректный ID пользователя');
+    }
     const user = await this.userModel.findById(id).exec();
     if (!user) {
       throw new NotFoundException('Пользователь не найден');

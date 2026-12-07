@@ -12,7 +12,7 @@ export function toHotelResponse(hotel: Hotel) {
 export function toRoomResponse(
   room: HotelRoom,
   hotel?: Hotel,
-  withEnabled = false,
+  opts: { withEnabled?: boolean; detailHotel?: boolean } = {},
 ) {
   const populated = room.hotel as unknown as Hotel | undefined;
   const hotelData =
@@ -25,12 +25,15 @@ export function toRoomResponse(
     id: String(room._id),
     description: room.description,
     images: room.images ?? [],
-    ...(withEnabled ? { isEnabled: room.isEnabled } : {}),
+    // API админа добавляет isEnabled; форматы ТЗ его не содержат
+    ...(opts.withEnabled ? { isEnabled: room.isEnabled } : {}),
     hotel: hotelData
       ? {
           id: String(hotelData._id),
           title: hotelData.title,
-          description: hotelData.description,
+          // В публичном списке номеров (ТЗ 2.1.1) у hotel только id и title;
+          // детальный номер (2.1.2) и API админа включают description
+          ...(opts.detailHotel ? { description: hotelData.description } : {}),
         }
       : room.hotel
         ? String(room.hotel)

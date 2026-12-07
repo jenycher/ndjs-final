@@ -46,9 +46,11 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   ok(`список обращений клиента → 1 [${list.status}]`, list.status === 200 && list.json.length === 1);
 
   // ===== WebSocket: клиент в комнате, менеджер пишет через HTTP → событие =====
-  socket = io(BASE);
+  // Кука сессии обязательна: join без неё отклоняется (проверка доступа в гейтвее)
+  socket = io(BASE, { extraHeaders: { Cookie: jar.cookie } });
   let wsMessage = null;
   socket.on('support-message', (msg) => { wsMessage = msg; });
+  socket.on('support-error', (err) => console.log('   WS error:', err));
   socket.emit('join-support-room', created.json.id);
   await sleep(600);
 
@@ -60,11 +62,22 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     mgrList.status === 200 && mgrItem?.client?.email === email && mgrItem?.hasNewMessages === true);
 
   const sent = await call('POST', `/api/common/support-requests/${created.json.id}/messages`, { text: 'Добрый день! Бронь можно отменить в разделе «Брони».' });
-  ok(`manager отправил сообщение → [${sent.status}] author{name}`, sent.status === 201 && sent.json.author?.name === 'Mira Manager');
+  ok(`manager отправил сообщение → [${sent.status}] author{name}, id реальный`,
+    sent.status === 201 && sent.json.author?.name === 'Mira Manager' && typeof sent.json.id === 'string' && sent.json.id.length === 24);
 
   await sleep(800);
-  ok(`WS: клиент получил support-message`, wsMessage !== null && wsMessage.text?.includes('Добрый день'));
+  ok(`WS: клиент получил support-message в формате ТЗ`,
+    wsMessage !== null && wsMessage.text?.includes('Добрый день') && typeof wsMessage.id === 'string' && wsMessage.id.length === 24 && wsMessage.author?.name === 'Mira Manager');
   socket.disconnect();
+
+  // Аноним без сессии к комнате подключиться не может (доступ проверяется)
+  const anon = io(BASE);
+  let anonError = null;
+  anon.on('support-error', (e) => { anonError = e; });
+  anon.emit('join-support-room', created.json.id);
+  await sleep(500);
+  ok(`аноним WS join → отвергнут`, anonError !== null);
+  anon.disconnect();
 
   // История сообщений (клиентом)
   jar.cookie = '';

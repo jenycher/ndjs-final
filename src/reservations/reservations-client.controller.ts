@@ -44,7 +44,13 @@ export class ClientReservationsController {
     if (!body.hotelRoom) {
       throw new BadRequestException('Не указан номер (hotelRoom)');
     }
-    const room = await this.roomService.findById(body.hotelRoom); // 404, если номера нет
+    // По ТЗ 2.2.1 несуществующий/отключённый номер → 400
+    let room: Awaited<ReturnType<HotelRoomService['findById']>>;
+    try {
+      room = await this.roomService.findById(body.hotelRoom);
+    } catch {
+      throw new BadRequestException('Номер не найден');
+    }
     if (!room.isEnabled) {
       throw new BadRequestException('Номер отключён');
     }

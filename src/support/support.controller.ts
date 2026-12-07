@@ -144,11 +144,20 @@ export class SupportController {
         item: toChatListItem(
           r,
           (await this.employeeService.getUnreadCount(String(r._id))) > 0,
-          await this.usersService.findById(String(r.user)),
+          await this.safeClient(String(r.user)),
         ),
       })),
     );
     return items.map((x) => x.item);
+  }
+
+  // Владелец обращения мог быть удалён — подставляем заглушку вместо уроненного списка
+  private async safeClient(userId: string) {
+    try {
+      return await this.usersService.findById(userId);
+    } catch {
+      return { _id: userId, name: '(пользователь удалён)', email: '', contactPhone: '' };
+    }
   }
 
   // ==== Общий доступ (2.5.4–2.5.6) ====

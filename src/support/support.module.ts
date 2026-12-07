@@ -11,6 +11,7 @@ import { SupportRequestEmployeeService } from './support-employee.service';
 import { SupportGateway } from './support.gateway';
 import { SupportController } from './support.controller';
 import { UsersModule } from '../users/users.module';
+import { AuthModule } from '../auth/auth.module';
 
 @Module({
   imports: [
@@ -18,6 +19,8 @@ import { UsersModule } from '../users/users.module';
       { name: SupportRequest.name, schema: SupportRequestSchema },
     ]),
     UsersModule,
+    // Провайдеры сессии/passport экспортирует AuthModule — нужны WS-гейтвею
+    AuthModule,
     // Локальный EventEmitter-поток оповещений чата (требование ТЗ 1.4, п. 6)
     EventEmitterModule.forRoot(),
   ],

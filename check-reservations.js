@@ -124,6 +124,12 @@ const inDays = (n) => {
   ok(`бронь второго клиента → [${r2u.status}]`, r2u.status === 201);
   const client2resId = r2u.json.id;
 
+  // Клиент 1 не может отменить бронь клиента 2 → 403 (ТЗ 2.2.3)
+  jar.cookie = '';
+  await call('POST', '/api/auth/login', { email, password: 'secret123' });
+  const foreign = await call('DELETE', '/api/client/reservations/' + client2resId);
+  ok(`отмена чужой брони клиентом → 403 [${foreign.status}]`, foreign.status === 403);
+
   // Менеджер видит список броней клиента
   jar.cookie = '';
   await call('POST', '/api/auth/login', { email: 'manager@ndjs.local', password: 'admin123' });

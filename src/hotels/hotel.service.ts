@@ -1,6 +1,6 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
-import { Model } from 'mongoose';
+import { isValidObjectId, Model } from 'mongoose';
 import {
   Hotel,
   HotelDocument,
@@ -23,6 +23,10 @@ export class HotelService {
   }
 
   async findById(id: string): Promise<Hotel> {
+    // Некорректный ID — ошибка клиента (400), а не CastError сервера (500)
+    if (!isValidObjectId(id)) {
+      throw new BadRequestException('Некорректный ID гостиницы');
+    }
     const hotel = await this.hotelModel.findById(id).exec();
     if (!hotel) {
       throw new NotFoundException('Гостиница не найдена');

@@ -42,23 +42,25 @@ export class SupportRequestsService {
     if (!request.isActive) {
       throw new BadRequestException('Обращение закрыто');
     }
-    const message: Message = {
+    // push создаёт внутренний subdocument с _id; возвращаем именно его,
+    // иначе в ответе уйдёт id "undefined" (исходный POJO не мутируется)
+    request.messages.push({
       author: new Types.ObjectId(String(data.author)),
       sentAt: new Date(),
       text: data.text,
       readAt: null,
-    } as Message;
-    request.messages.push(message);
+    } as unknown as Message);
     await request.save();
+    const saved = request.messages[request.messages.length - 1];
+    const savedMessage = (saved as unknown as { toObject: () => unknown })
+      .toObject() as unknown as Message;
 
     // Оповещение подписчиков через EventEmitter (требование ТЗ 1.4, п. 6)
     this.eventEmitter.emit(SUPPORT_NEW_MESSAGE_EVENT, {
       supportRequest: request.toObject(),
-      message: (request.messages[request.messages.length - 1] as unknown as {
-        toObject: () => unknown;
-      }).toObject() as unknown as Message,
+      message: savedMessage,
     });
-    return message;
+    return savedMessage;
   }
 
   async findById(id: string): Promise<SupportRequest | null> {

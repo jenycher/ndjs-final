@@ -1,4 +1,8 @@
-import { BadRequestException, Injectable } from '@nestjs/common';
+import {
+  BadRequestException,
+  ForbiddenException,
+  Injectable,
+} from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
 import {
@@ -24,6 +28,9 @@ export class ReservationsService {
     }
     // Номер занят, если существует бронь с пересекающимся интервалом:
     // start < newEnd и end > newStart (интервалы полуоткрытые).
+    // Известное ограничение: проверка и сохранение не атомарны — два одновременных
+    // запроса на один диапазон теоретически могут пройти оба (нужны транзакции/
+    // сериализация; для ТЗ диплома не требуется).
     // Кастуем id явно: строка-uid не приводится к ObjectId при поиске автоматически
     const overlap = await this.reservationModel.findOne({
       roomId: new Types.ObjectId(String(data.roomId)),
@@ -49,16 +56,15 @@ export class ReservationsService {
     if (!/^[0-9a-fA-F]{24}$/.test(id)) {
       throw new BadRequestException('Некорректный ID брони');
     }
-    const conditions: Record<string, unknown> = { _id: id };
-    if (userId !== undefined) {
-      conditions.userId = new Types.ObjectId(userId);
-    }
-    const deleted = await this.reservationModel
-      .deleteOne(conditions)
-      .exec();
-    if (deleted.deletedCount === 0) {
+    const reservation = await this.reservationModel.findById(id).exec();
+    if (!reservation) {
       throw new BadRequestException('Бронь не найдена');
     }
+    // По ТЗ 2.2.3: чужая бронь → 403, отсутствующая → 400
+    if (userId !== undefined && String(reservation.userId) !== userId) {
+      throw new ForbiddenException('Это не ваша бронь');
+    }
+    await this.reservationModel.deleteOne({ _id: id }).exec();
   }
 
   async getReservations(

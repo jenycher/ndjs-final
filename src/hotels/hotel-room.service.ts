@@ -20,6 +20,10 @@ export class HotelRoomService {
   }
 
   async findById(id: string): Promise<HotelRoom> {
+    // Некорректный ID — ошибка клиента (400), а не CastError сервера (500)
+    if (!isValidObjectId(id)) {
+      throw new BadRequestException('Некорректный ID номера');
+    }
     const room = await this.roomModel.findById(id).exec();
     if (!room) {
       throw new NotFoundException('Номер не найден');
