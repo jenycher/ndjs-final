@@ -6,6 +6,9 @@ export type Role = (typeof ROLES)[number];
 
 @Schema()
 export class User {
+  // Только для типизации: _id создаёт MongoDB автоматически, в схему не включаем
+  _id?: string;
+
   @Prop({
     type: String,
     required: true,
