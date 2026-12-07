@@ -9,8 +9,9 @@ const { UsersService } = require('./dist/users/users.service');
   const app = await NestFactory.createApplicationContext(AppModule, { logger: ['error', 'warn'] });
   const users = app.get(UsersService);
 
+  const email = `client2${Date.now() % 100000}@example.com`;
   const created = await users.create({
-    email: 'client2@example.com',
+    email,
     passwordHash: 'hash123',
     name: 'Пётр Клиентов',
     contactPhone: '+7 911 555-66-77',
@@ -20,7 +21,7 @@ const { UsersService } = require('./dist/users/users.service');
   const byId = await users.findById(created._id.toString());
   console.log('findById →', byId.name);
 
-  const byEmail = await users.findByEmail('client2@example.com');
+  const byEmail = await users.findByEmail(email);
   console.log('findByEmail →', byEmail ? byEmail.email : 'null');
 
   const byName = await users.findAll({ limit: 10, offset: 0, email: '', name: 'КЛИЕНТ', contactPhone: '' });
