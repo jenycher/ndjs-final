@@ -49,6 +49,8 @@ docker compose up --build
 
 ```
 src/
+  config/        Конфигурация из переменных окружения (server/mongo/auth)
+  common/        Общие хелперы: nonNegInt, единый формат ответов (response.handler/filter)
   users/         Модуль «Пользователи» (User, роли client/admin/manager, частичный поиск)
   auth/          Аутентификация: passport-local, сессия в памяти, Guards ролей
   hotels/        Модуль «Гостиницы» (Hotel, HotelRoom, images, isEnabled)
@@ -56,6 +58,14 @@ src/
   support/       Модуль «Чат техподдержки» (SupportRequest, Message, unread-счётчики)
   app.module.ts  Корневой модуль, подключение middlewares сессии
 ```
+
+### Соглашение о форматах ответов
+
+Форматы ответов эндпоинтов зафиксированы в ТЗ (разделы 2.1–2.5) и возвращаются как описано.
+Тела ошибок выравниваются глобальным фильтром в `{ status: 'error', data: {...} }`
+(HTTP-коды при этом соответствуют ТЗ). Служебные эндпоинты, не зафиксированные ТЗ
+(например, `close` обращения), используют единый формат `{ status: 'ok', data }`
+через хелпер `ok()` из `src/common/response.handler.ts`.
 
 ## API
 

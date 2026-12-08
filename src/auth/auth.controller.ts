@@ -1,6 +1,7 @@
 import { Controller, Get, Post, Request, UseGuards, HttpCode } from '@nestjs/common';
 import { AuthenticatedGuard, LoginGuard } from './guards';
 import { toUserResponse } from '../users/users.response';
+import { ok } from '../common/response.handler';
 
 @Controller('api/auth')
 export class AuthController {
@@ -27,6 +28,7 @@ export class AuthController {
   @Get('session')
   @UseGuards(AuthenticatedGuard)
   session(@Request() req: { user: unknown }) {
-    return toUserResponse(req.user as never);
+    // Служебный эндпоинт не зафиксирован ТЗ → единый формат через ok()
+    return ok(toUserResponse(req.user as never));
   }
 }

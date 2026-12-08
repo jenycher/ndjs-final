@@ -3,6 +3,7 @@ import { PassportModule } from '@nestjs/passport';
 import session from 'express-session';
 import passport from 'passport';
 import { UsersModule } from '../users/users.module';
+import { authConfig } from '../config/auth.config';
 import { LocalStrategy } from './local.strategy';
 import { SessionSerializer } from './session.serializer';
 import { AuthController } from './auth.controller';
@@ -19,7 +20,7 @@ import { AuthenticatedGuard, LoginGuard, RolesGuard } from './guards';
       provide: 'SESSION_MIDDLEWARE',
       useFactory: () =>
         session({
-          secret: process.env.SESSION_SECRET ?? 'ndjs-final-secret',
+          secret: authConfig.sessionSecret,
           resave: false,
           saveUninitialized: false,
         }),

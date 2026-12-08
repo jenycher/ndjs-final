@@ -47,9 +47,10 @@ const email = `client${Date.now() % 100000}@example.com`;
   const r5 = await call('POST', '/api/auth/login', { email, password: 'secret123' });
   ok(`login → 200 [${r5.status}] без passwordHash`, r5.status === 200 && r5.json.email === email && !JSON.stringify(r5.json).includes('passwordHash'));
 
-  // Сессия работает
+  // Сессия работает (служебный эндпоинт отвечает в едином формате {status,data})
   const r6 = await call('GET', '/api/auth/session');
-  ok(`сессия с куки → 200 [${r6.status}]`, r6.status === 200 && r6.json.email === email);
+  ok(`сессия с куки → 200, {status:'ok',data} [${r6.status}]`,
+    r6.status === 200 && r6.json.status === 'ok' && r6.json.data.email === email);
 
   // Админ-эндпоинты клиенту закрыты → 403
   const r7 = await call('GET', '/api/admin/users');

@@ -119,7 +119,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   jar.cookie = '';
   await call('POST', '/api/auth/login', { email: 'manager@ndjs.local', password: 'admin123' });
   const closed = await call('POST', `/api/manager/support-requests/${created.json.id}/close`);
-  ok(`closeRequest → [${closed.status}]`, closed.status === 200);
+  ok(`closeRequest → [${closed.status}] единый формат`, closed.status === 200 && closed.json.status === 'ok');
   const afterClose = await call('POST', `/api/common/support-requests/${created.json.id}/messages`, { text: 'позже' });
   ok(`после close sendMessage → 400 [${afterClose.status}]`, afterClose.status === 400);
   jar.cookie = '';

@@ -10,6 +10,7 @@ import { AuthModule } from './auth/auth.module';
 import { HotelsModule } from './hotels/hotels.module';
 import { ReservationsApiModule } from './reservations/reservations-api.module';
 import { SupportModule } from './support/support.module';
+import { mongoConfig } from './config/mongo.config';
 
 @Module({
   imports: [
@@ -17,8 +18,10 @@ import { SupportModule } from './support/support.module';
     // Глобальный EventEmitter для оповещений чата техподдержки
     EventEmitterModule.forRoot(),
     MongooseModule.forRootAsync({
+      // .env читает ConfigModule на инициализации модулей — поэтому фабрика,
+      // а fallback берём из mongo.config.ts
       useFactory: (config: ConfigService) => ({
-        uri: config.get('MONGO_URL') ?? 'mongodb://127.0.0.1:27017/ndjs-final',
+        uri: config.get('MONGO_URL') ?? mongoConfig.uri,
       }),
       inject: [ConfigService],
     }),

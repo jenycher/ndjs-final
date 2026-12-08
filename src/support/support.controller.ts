@@ -13,6 +13,7 @@ import {
 } from '@nestjs/common';
 import type { Request } from 'express';
 import { nonNegInt } from '../common/non-negative-int';
+import { ok } from '../common/response.handler';
 import { SupportRequestsService } from './support-requests.service';
 import { SupportRequestClientService } from './support-client.service';
 import { SupportRequestEmployeeService } from './support-employee.service';
@@ -228,14 +229,15 @@ export class SupportController {
   }
 
   // Закрытие обращения сотрудником: в ТЗ есть closeRequest, но нет API-маршрута —
-  // добавляем для полноты чата консультанта
+  // добавляем для полноты чата консультанта. Маршрут не зафиксирован ТЗ → единый
+  // формат ответа через ok() (ТЗ-эндпоинты возвращают форматы ТЗ без обёртки)
   @Post('manager/support-requests/:id/close')
   @HttpCode(200)
   @Roles('manager')
   @UseGuards(RolesGuard)
   async close(@Param('id') id: string) {
     await this.employeeService.closeRequest(id);
-    return { success: true };
+    return ok({ success: true });
   }
 
   private parseDate(value: string): Date {

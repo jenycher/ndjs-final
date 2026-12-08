@@ -20,14 +20,15 @@ import { randomUUID } from 'crypto';
 import { Express } from 'express';
 import { Hotel } from './schemas/hotel.schema';
 import { nonNegInt } from '../common/non-negative-int';
+import { serverConfig } from '../config/server.config';
 import { HotelRoomService } from './hotel-room.service';
 import { HotelService } from './hotel.service';
 import { toRoomResponse } from './hotels.response';
 import { AuthenticatedGuard, Roles, RolesGuard } from '../auth/guards';
 
-// Папка для картинок номеров; ссылки кладём в room.images как /api/media/<имя файла>
-const MEDIA_DIR = './files';
-const MEDIA_URL_PREFIX = '/api/media/';
+// Картинки номеров: пути берём из server.config (рекомендация ревью — env/пути в config)
+const MEDIA_DIR = serverConfig.mediaDir;
+const MEDIA_URL_PREFIX = serverConfig.mediaUrlPrefix;
 
 const imageStorage = diskStorage({
   destination: (req, file, cb) => {
